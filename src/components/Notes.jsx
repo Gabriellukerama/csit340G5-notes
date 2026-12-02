@@ -55,22 +55,29 @@ function Notes() {
     }))
   }
 
-  function handleAddNote(e) {
+  async function handleAddNote(e) {
     e.preventDefault()
     const trimmedTitle = form.title.trim()
     const trimmedBody = form.body.trim()
 
     if (!trimmedTitle || !trimmedBody) return
 
-    const newNote = {
-      id: Date.now(),
-      title: trimmedTitle,
-      body: trimmedBody,
+    try {
+      const res = await fetch(API_URL + '/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: trimmedTitle, body: trimmedBody }),
+      })
+      if (!res.ok) {
+        throw new Error('The server answered ' + res.status)
+      }
+      const newNote = await res.json()
+      setNotes((prevNotes) => [...prevNotes, newNote])
+      setForm({ title: '', body: '' })
+      titleRef.current.focus()
+    } catch (err) {
+      setError(err.message)
     }
-
-    setNotes((prevNotes) => [...prevNotes, newNote])
-    setForm({ title: '', body: '' })
-    titleRef.current.focus()
   }
 
   const handleDelete = useCallback((id) => {
